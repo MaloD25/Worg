@@ -2,7 +2,7 @@
 # Installe Docker sur la VM Azure et lance le jeu 2048 sur le port 80
 
 - name: Installer Docker et lancer 2048
-  hosts: azure
+  hosts: all
   become: true
 
   tasks:
