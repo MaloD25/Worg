@@ -1,0 +1,87 @@
+
+---
+- name: Cr├®er une VM sur Azure
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    resource_group: rg-ansible-vm-ma
+    location: belgiumcentral
+    vm_name: vm-ansible
+    vm_size: Standard_B2ts_v2
+    admin_username: azureuser
+    ssh_public_key_path: "~/.ssh/id_rsa.pub"
+
+  tasks:
+    - name: Groupe de ressources
+      azure.azcollection.azure_rm_resourcegroup:
+        name: "{{ resource_group }}"
+        location: "{{ location }}"
+
+    - name: R├®seau virtuel
+      azure.azcollection.azure_rm_virtualnetwork:
+        resource_group: "{{ resource_group }}"
+        name: "{{ vm_name }}-vnet"
+        address_prefixes: "10.0.0.0/16"
+
+    - name: Sous-r├®seau
+      azure.azcollection.azure_rm_subnet:
+        resource_group: "{{ resource_group }}"
+        virtual_network: "{{ vm_name }}-vnet"
+        name: "{{ vm_name }}-subnet"
+        address_prefix: "10.0.1.0/24"
+
+    - name: IP publique
+      azure.azcollection.azure_rm_publicipaddress:
+        resource_group: "{{ resource_group }}"
+        name: "{{ vm_name }}-ip"
+        allocation_method: Static
+        sku: Standard
+      register: public_ip
+
+    - name: Groupe de s├®curit├® (autorise SSH)
+      azure.azcollection.azure_rm_securitygroup:
+        resource_group: "{{ resource_group }}"
+        name: "{{ vm_name }}-nsg"
+        rules:
+          - name: Allow-SSH
+            protocol: Tcp
+            destination_port_range: 22
+            access: Allow
+            priority: 1001
+            direction: Inbound
+
+    - name: Carte r├®seau
+      azure.azcollection.azure_rm_networkinterface:
+        resource_group: "{{ resource_group }}"
+        name: "{{ vm_name }}-nic"
+        virtual_network: "{{ vm_name }}-vnet"
+        subnet_name: "{{ vm_name }}-subnet"
+        security_group: "{{ vm_name }}-nsg"
+        ip_configurations:
+          - name: ipconfig1
+            public_ip_address_name: "{{ vm_name }}-ip"
+            primary: true
+
+    - name: Machine virtuelle
+      azure.azcollection.azure_rm_virtualmachine:
+        resource_group: "{{ resource_group }}"
+        name: "{{ vm_name }}"
+        vm_size: "{{ vm_size }}"
+        admin_username: "{{ admin_username }}"
+        ssh_password_enabled: false
+        ssh_public_keys:
+          - path: "/home/{{ admin_username }}/.ssh/authorized_keys"
+            key_data: "{{ lookup('file', ssh_public_key_path) }}"
+        network_interfaces: "{{ vm_name }}-nic"
+        managed_disk_type: Standard_LRS
+        image:
+          publisher: Canonical
+          offer: 0001-com-ubuntu-server-jammy
+          sku: 22_04-lts-gen2
+          version: latest
+
+    - name: Afficher la commande de connexion
+      ansible.builtin.debug:
+        msg: "ssh {{ admin_username }}@{{ public_ip.state.ip_address }}"
