@@ -1,0 +1,44 @@
+---
+# Installe Docker sur la VM Azure et lance le jeu 2048 sur le port 80
+# Lancement : ansible-playbook -i inventory.ini install_2048.yml
+
+- name: Installer Docker et lancer 2048
+  hosts: azure
+  become: true
+
+  tasks:
+    - name: Télécharger le script d'installation Docker
+      ansible.builtin.get_url:
+        url: https://get.docker.com
+        dest: /tmp/get-docker.sh
+        mode: "0755"
+
+    - name: Installer Docker
+      ansible.builtin.command: sh /tmp/get-docker.sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Pouvoir utiliser docker sans sudo
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: true
+
+    - name: Installer le module Python Docker (utilisé par Ansible)
+      ansible.builtin.apt:
+        name: python3-docker
+        state: present
+        update_cache: true
+
+    - name: Lancer le jeu 2048 sur le port 80
+      community.docker.docker_container:
+        name: game-2048
+        image: aashiqq/2048-game
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "80:80"
+
+    - name: Adresse du jeu
+      ansible.builtin.debug:
+        msg: "Jeu dispo sur http://{{ ansible_host }}"
