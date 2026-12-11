@@ -6,7 +6,7 @@
   gather_facts: false
 
   vars:
-    resource_group: rg-ansible-vm-gv7
+    resource_group: rg-ansible-vm-gv6
     location: denmarkeast
     vm_name: vm-ansible
     admin_username: azureuser
