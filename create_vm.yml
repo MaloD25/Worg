@@ -7,10 +7,10 @@
 
   vars:
     resource_group: rg-ansible-vm-gv7
-    location: belgiumcentral
+    location: denmarkeast
     vm_name: vm-ansible
     admin_username: azureuser
-    vm_size: Standard_B2ts_v2
+    vm_size: Standard_B2ats_v2
 
   tasks:
     - name: Groupe de ressources
