@@ -17,12 +17,14 @@
       azure.azcollection.azure_rm_resourcegroup:
         name: "{{ resource_group }}"
         location: "{{ location }}"
+        state: present
 
     - name: R├®seau virtuel
       azure.azcollection.azure_rm_virtualnetwork:
         resource_group: "{{ resource_group }}"
         name: "{{ vm_name }}-vnet"
         address_prefixes: "10.0.0.0/16"
+        state: present
 
     - name: Sous-r├®seau
       azure.azcollection.azure_rm_subnet:
@@ -30,6 +32,7 @@
         virtual_network: "{{ vm_name }}-vnet"
         name: "{{ vm_name }}-subnet"
         address_prefix: "10.0.1.0/24"
+        state: present
 
     - name: IP publique
       azure.azcollection.azure_rm_publicipaddress:
